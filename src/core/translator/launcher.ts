@@ -19,6 +19,10 @@ interface LauncherConfig {
   targetUrl: string;
   /** API key for the target provider */
   apiKey: string;
+  /** Upstream auth header style */
+  authHeader?: 'bearer' | 'x-api-key';
+  /** Allow self-signed/invalid upstream TLS certificates */
+  allowInsecureTls?: boolean;
   /** Optional model name mapping */
   modelMap?: Record<string, string>;
   /** Arguments to pass to Claude Code */
@@ -33,6 +37,8 @@ interface LauncherConfig {
 function readSettings(configDir: string): {
   targetUrl?: string;
   apiKey?: string;
+  authHeader?: 'bearer' | 'x-api-key';
+  allowInsecureTls?: boolean;
   modelMap?: Record<string, string>;
 } {
   try {
@@ -43,9 +49,13 @@ function readSettings(configDir: string): {
     const data = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     const env = data?.env || {};
 
+    const rawAuthHeader = String(env.CC_MIRROR_TRANSLATION_AUTH_HEADER || '').toLowerCase();
+
     return {
       targetUrl: env.CC_MIRROR_TRANSLATION_TARGET_URL,
       apiKey: env.ANTHROPIC_API_KEY || env.CC_MIRROR_TRANSLATION_API_KEY,
+      authHeader: rawAuthHeader === 'x-api-key' ? 'x-api-key' : undefined,
+      allowInsecureTls: env.CC_MIRROR_TRANSLATION_INSECURE_TLS === '1',
       modelMap: env.CC_MIRROR_TRANSLATION_MODEL_MAP ? JSON.parse(env.CC_MIRROR_TRANSLATION_MODEL_MAP) : undefined,
     };
   } catch {
@@ -129,6 +139,8 @@ async function launchWithProxy(config: LauncherConfig): Promise<number> {
     proxy = await startTranslatorProxy({
       targetBaseUrl: config.targetUrl,
       apiKey: config.apiKey,
+      authHeader: config.authHeader,
+      allowInsecureTls: config.allowInsecureTls,
       modelMap,
       debug: config.debug,
     });
@@ -146,6 +158,8 @@ async function launchWithProxy(config: LauncherConfig): Promise<number> {
     // (they were just for our launcher to read)
     delete env.CC_MIRROR_TRANSLATION_TARGET_URL;
     delete env.CC_MIRROR_TRANSLATION_API_KEY;
+    delete env.CC_MIRROR_TRANSLATION_AUTH_HEADER;
+    delete env.CC_MIRROR_TRANSLATION_INSECURE_TLS;
     delete env.CC_MIRROR_TRANSLATION_MODEL_MAP;
 
     log(`Launching Claude Code: ${config.binaryPath}`);
@@ -217,6 +231,8 @@ export async function main(): Promise<void> {
     configDir,
     targetUrl: settings.targetUrl,
     apiKey: settings.apiKey,
+    authHeader: settings.authHeader,
+    allowInsecureTls: settings.allowInsecureTls,
     modelMap: settings.modelMap,
     args: claudeArgs,
     debug,

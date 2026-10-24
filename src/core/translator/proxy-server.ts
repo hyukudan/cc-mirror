@@ -46,6 +46,13 @@ import type {
 const DEFAULT_TIMEOUT = 120000; // 2 minutes
 const MAX_BODY_SIZE = 50 * 1024 * 1024; // 50 MB limit for request/response bodies
 
+function buildAuthHeaders(config: TranslatorProxyConfig): Record<string, string> {
+  if (config.authHeader === 'x-api-key') {
+    return { 'X-API-Key': config.apiKey };
+  }
+  return { Authorization: `Bearer ${config.apiKey}` };
+}
+
 /**
  * Start the translation proxy server
  */
@@ -102,7 +109,7 @@ export async function startTranslatorProxy(config: TranslatorProxyConfig): Promi
       }
 
       // 4. Build request options
-      const requestOptions: http.RequestOptions = {
+      const requestOptions: http.RequestOptions & { rejectUnauthorized?: boolean } = {
         hostname: targetUrl.hostname,
         port: targetUrl.port || (isHttps ? 443 : 80),
         path: targetPath,
@@ -110,11 +117,14 @@ export async function startTranslatorProxy(config: TranslatorProxyConfig): Promi
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(requestBody),
-          Authorization: `Bearer ${config.apiKey}`,
+          ...buildAuthHeaders(config),
           Accept: isStreaming ? 'text/event-stream' : 'application/json',
         },
         timeout: config.timeout ?? DEFAULT_TIMEOUT,
       };
+      if (isHttps && config.allowInsecureTls) {
+        requestOptions.rejectUnauthorized = false;
+      }
 
       log(`Target: ${targetUrl.hostname}${targetPath}`);
 

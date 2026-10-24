@@ -81,7 +81,6 @@ export const copyTeamPackPrompts = (systemPromptsDir: string): string[] => {
   return copied;
 };
 
-
 /**
  * Remove TodoWrite from settings.json permissions.deny when disabling Team Mode.
  */

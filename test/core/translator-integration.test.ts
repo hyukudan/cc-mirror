@@ -226,6 +226,29 @@ describe('translator proxy integration: non-streaming', () => {
     }
   });
 
+  it('can authenticate upstream requests with X-API-Key', async () => {
+    const recording = await makeMockUpstream((_body, res, req) => {
+      assert.equal(req.headers['x-api-key'], 'key');
+      assert.equal(req.headers.authorization, undefined);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(makeOpenAIResponse('ok')));
+    });
+    const recordingProxy = await startTranslatorProxy({
+      targetBaseUrl: recording.baseUrl,
+      apiKey: 'key',
+      authHeader: 'x-api-key',
+      modelMap: { 'claude-sonnet-4-20250514': 'deepseek-chat' },
+    });
+
+    try {
+      const { status } = await postToProxy(recordingProxy.baseUrl, makeAnthropicBody());
+      assert.equal(status, 200);
+    } finally {
+      await recordingProxy.shutdown();
+      await new Promise<void>((r) => recording.server.close(() => r()));
+    }
+  });
+
   it('translates the upstream request to valid OpenAI format', async () => {
     // Verify the body that reached the upstream has OpenAI shape
     await postToProxy(proxy.baseUrl, makeAnthropicBody({ system: 'You are helpful.' }));

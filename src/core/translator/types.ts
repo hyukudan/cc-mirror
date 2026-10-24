@@ -242,6 +242,10 @@ export interface TranslatorProxyConfig {
   targetBaseUrl: string;
   /** API key for the target provider */
   apiKey: string;
+  /** Upstream auth header style (default: Authorization: Bearer) */
+  authHeader?: 'bearer' | 'x-api-key';
+  /** Allow self-signed/invalid upstream TLS certificates */
+  allowInsecureTls?: boolean;
   /** Optional model name mapping (Anthropic model -> OpenAI model) */
   modelMap?: Record<string, string>;
   /** Request timeout in ms (default: 300000 = 5 minutes) */
