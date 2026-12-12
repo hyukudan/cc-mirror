@@ -14,7 +14,6 @@ interface TextFieldProps {
   placeholder?: string;
   mask?: string;
   hint?: string;
-  error?: string;
 }
 
 type ReliableTextInputProps = {
@@ -158,29 +157,13 @@ const ReliableTextInput: React.FC<ReliableTextInputProps> = ({
 /**
  * Text input field with label
  */
-export const TextField: React.FC<TextFieldProps> = ({
-  label,
-  value,
-  onChange,
-  onSubmit,
-  placeholder,
-  mask,
-  hint,
-  error,
-}) => (
+export const TextField: React.FC<TextFieldProps> = ({ label, value, onChange, onSubmit, placeholder, mask, hint }) => (
   <Box flexDirection="column">
     <Text color={colors.textMuted}>{label}</Text>
     <Box marginTop={1}>
       <Text color={colors.primary}>{icons.pointer} </Text>
       <ReliableTextInput value={value} onChange={onChange} onSubmit={onSubmit} placeholder={placeholder} mask={mask} />
     </Box>
-    {error && (
-      <Box marginTop={1}>
-        <Text color={colors.error}>
-          {icons.warning} {error}
-        </Text>
-      </Box>
-    )}
     {hint && (
       <Box marginTop={1}>
         <Text color={colors.textMuted} dimColor>
@@ -206,7 +189,7 @@ export const MaskedInput: React.FC<MaskedInputProps> = ({ label, envVarName, val
   <Box flexDirection="column">
     <Text color={colors.textMuted}>{label}</Text>
     <Box marginTop={1}>
-      <Text color={colors.textMuted}>{envVarName}: </Text>
+      <Text color={colors.textMuted}>{envVarName.startsWith('Z_') ? `${envVarName}: ` : 'Provider credential: '}</Text>
     </Box>
     <Box marginTop={1}>
       <Text color={colors.primary}>{icons.pointer} </Text>

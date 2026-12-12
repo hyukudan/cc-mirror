@@ -10,7 +10,7 @@ const writeVariant = (root: string, dirName: string) => {
   fs.writeFileSync(path.join(root, dirName, 'variant.json'), JSON.stringify({ name: dirName, provider: 'mirror' }));
 };
 
-test('update without a name keeps going when a variant fails and sets exitCode', () => {
+test('update without a name keeps going when a variant fails and sets exitCode', async () => {
   const root = makeTempDir();
   const originalError = console.error;
   const originalExitCode = process.exitCode;
@@ -21,7 +21,7 @@ test('update without a name keeps going when a variant fails and sets exitCode',
     writeVariant(root, 'CON');
     writeVariant(root, 'AUX');
 
-    assert.doesNotThrow(() => runUpdateCommand({ opts: { _: [], env: [], root } }));
+    await assert.doesNotReject(() => runUpdateCommand({ opts: { _: [], env: [], root } }));
     assert.equal(errors.filter((line) => line.startsWith('✗ Update failed:')).length, 2);
     assert.match(errors.at(-1) ?? '', /2 of 2 variants failed to update/);
     assert.equal(process.exitCode, 1);
