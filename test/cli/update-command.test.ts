@@ -18,8 +18,8 @@ test('update without a name keeps going when a variant fails and sets exitCode',
   console.error = (...args: unknown[]) => errors.push(args.join(' '));
   try {
     // Invalid variant names make updateVariant throw before any install runs.
-    writeVariant(root, 'bad name one');
-    writeVariant(root, 'bad name two');
+    writeVariant(root, 'CON');
+    writeVariant(root, 'AUX');
 
     assert.doesNotThrow(() => runUpdateCommand({ opts: { _: [], env: [], root } }));
     assert.equal(errors.filter((line) => line.startsWith('✗ Update failed:')).length, 2);
